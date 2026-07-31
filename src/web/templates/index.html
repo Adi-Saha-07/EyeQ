@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EyeQ — AI Vision System</title>
+    <meta name="description" content="EyeQ real-time AI object detection HUD powered by YOLOv8">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Tokens ─────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --cyan:      #00e5ff;
+            --cyan-dim:  rgba(0, 229, 255, 0.15);
+            --cyan-glow: rgba(0, 229, 255, 0.4);
+            --magenta:   #f700ff;
+            --mag-dim:   rgba(247, 0, 255, 0.15);
+            --green:     #00ff88;
+            --red:       #ff3366;
+            --bg:        #080c12;
+            --surface:   rgba(12, 20, 35, 0.85);
+            --border:    rgba(0, 229, 255, 0.2);
+            --text:      #e2e8f0;
+            --text-dim:  rgba(226, 232, 240, 0.5);
+            --font-mono: 'Share Tech Mono', monospace;
+            --font-sans: 'Inter', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-sans);
+            overflow: hidden;
+        }
+
+        /* ── Animated background grid ───────────────────────── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Layout ─────────────────────────────────────────── */
+        .shell {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-rows: 56px 1fr;
+            grid-template-columns: 1fr 320px;
+            height: 100vh;
+            gap: 0;
+        }
+
+        /* ── Topbar ─────────────────────────────────────────── */
+        .topbar {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            background: rgba(8, 12, 18, 0.95);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(12px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            letter-spacing: 6px;
+            color: var(--cyan);
+            text-shadow: 0 0 12px var(--cyan-glow);
+        }
+
+        .logo-icon {
+            width: 28px;
+            height: 28px;
+            border: 2px solid var(--cyan);
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 10px var(--cyan-glow);
+        }
+        .logo-icon::after {
+            content: '';
+            width: 10px;
+            height: 10px;
+            background: var(--cyan);
+            border-radius: 50%;
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+        @keyframes pulse-dot {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.4); opacity: 0.6; }
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .live-badge {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--green);
+            letter-spacing: 2px;
+        }
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--green);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--green);
+            animation: blink 1.2s ease-in-out infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.2; }
+        }
+
+        .topbar-stat {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            letter-spacing: 1px;
+        }
+        .topbar-stat span {
+            color: var(--cyan);
+            font-size: 0.85rem;
+        }
+
+        /* ── Video Panel ────────────────────────────────────── */
+        .video-panel {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            overflow: hidden;
+        }
+
+        .video-wrap {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+
+        #feed {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* Corner decoration on the video */
+        .corner {
+            position: absolute;
+            width: 28px;
+            height: 28px;
+            border-color: var(--magenta);
+            border-style: solid;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .corner.tl { top: 12px; left: 12px; border-width: 3px 0 0 3px; }
+        .corner.tr { top: 12px; right: 12px; border-width: 3px 3px 0 0; }
+        .corner.bl { bottom: 12px; left: 12px; border-width: 0 0 3px 3px; }
+        .corner.br { bottom: 12px; right: 12px; border-width: 0 3px 3px 0; }
+
+        /* Animated scan line */
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            opacity: 0.4;
+            pointer-events: none;
+            z-index: 10;
+            animation: scandown 4s linear infinite;
+        }
+        @keyframes scandown {
+            0%   { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        /* Vignette overlay */
+        .video-panel::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.6) 100%);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* ── Sidebar ────────────────────────────────────────── */
+        .sidebar {
+            background: var(--surface);
+            border-left: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .sidebar-section {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+        .sidebar-section:last-child { border-bottom: none; flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+        .section-label {
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            letter-spacing: 3px;
+            color: var(--text-dim);
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+
+        /* Stat cards */
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .stat-card {
+            background: rgba(0, 229, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            transition: border-color 0.3s;
+        }
+        .stat-card:hover { border-color: var(--cyan-glow); }
+
+        .stat-label {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            font-family: var(--font-mono);
+            margin-bottom: 6px;
+        }
+
+        .stat-value {
+            font-family: var(--font-mono);
+            font-size: 1.5rem;
+            color: var(--cyan);
+            text-shadow: 0 0 10px var(--cyan-glow);
+            line-height: 1;
+        }
+
+        .stat-card.wide {
+            grid-column: 1 / -1;
+        }
+        .stat-card.wide .stat-value {
+            font-size: 0.85rem;
+            color: var(--text);
+            text-shadow: none;
+            letter-spacing: 1px;
+        }
+
+        /* FPS bar */
+        .fps-bar-wrap {
+            margin-top: 8px;
+            height: 3px;
+            background: rgba(255,255,255,0.06);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .fps-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--cyan), var(--magenta));
+            border-radius: 2px;
+            transition: width 0.4s ease;
+            width: 0%;
+        }
+
+        /* Detection log */
+        .log-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 4px;
+        }
+
+        .log-list::-webkit-scrollbar { width: 4px; }
+        .log-list::-webkit-scrollbar-track { background: transparent; }
+        .log-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+        .log-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 229, 255, 0.04);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .log-class {
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .log-class.person { color: var(--magenta); text-shadow: 0 0 8px rgba(247,0,255,0.5); }
+
+        .log-conf {
+            color: var(--green);
+            font-size: 0.7rem;
+        }
+
+        .log-time {
+            color: var(--text-dim);
+            font-size: 0.65rem;
+        }
+
+        .log-empty {
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-align: center;
+            padding: 20px 0;
+            letter-spacing: 1px;
+        }
+
+        /* System status bar at bottom */
+        .status-bar {
+            grid-column: 1 / -1;
+            display: none; /* hidden, topbar handles this */
+        }
+
+        /* ── Responsive ─────────────────────────────────────── */
+        @media (max-width: 900px) {
+            .shell {
+                grid-template-columns: 1fr;
+                grid-template-rows: 50px 1fr 240px;
+            }
+            .sidebar { border-left: none; border-top: 1px solid var(--border); }
+            .stat-grid { grid-template-columns: repeat(4, 1fr); }
+            .stat-card.wide { grid-column: 1 / -1; }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+
+    <!-- ── Top Bar ─────────────────────────────── -->
+    <header class="topbar">
+        <div class="logo">
+            <div class="logo-icon"></div>
+            EYEQ
+        </div>
+        <div class="topbar-right">
+            <div class="topbar-stat">FPS &nbsp;<span id="tb-fps">—</span></div>
+            <div class="topbar-stat">TARGETS &nbsp;<span id="tb-targets">—</span></div>
+            <div class="live-badge">
+                <div class="live-dot"></div>
+                LIVE
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Video Feed ──────────────────────────── -->
+    <main class="video-panel">
+        <div class="video-wrap">
+            <img id="feed" src="{{ url_for('video_feed') }}" alt="EyeQ Live Feed">
+            <div class="scanline"></div>
+            <div class="corner tl"></div>
+            <div class="corner tr"></div>
+            <div class="corner bl"></div>
+            <div class="corner br"></div>
+        </div>
+    </main>
+
+    <!-- ── Sidebar ─────────────────────────────── -->
+    <aside class="sidebar">
+
+        <!-- Stats Section -->
+        <div class="sidebar-section">
+            <p class="section-label">System Metrics</p>
+            <div class="stat-grid">
+                <div class="stat-card">
+                    <div class="stat-label">FPS</div>
+                    <div class="stat-value" id="fps-val">—</div>
+                    <div class="fps-bar-wrap"><div class="fps-bar" id="fps-bar"></div></div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Targets</div>
+                    <div class="stat-value" id="target-val">—</div>
+                </div>
+                <div class="stat-card wide">
+                    <div class="stat-label">Model</div>
+                    <div class="stat-value" id="model-val">Loading…</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection Log -->
+        <div class="sidebar-section">
+            <p class="section-label">Detection Log</p>
+            <div class="log-list" id="log-list">
+                <p class="log-empty">Waiting for detections…</p>
+            </div>
+        </div>
+
+    </aside>
+</div>
+
+<script>
+    const MAX_LOG_ITEMS = 30;
+    let logEntries = [];
+
+    function timeNow() {
+        return new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function updateUI(data) {
+        // Topbar
+        document.getElementById('tb-fps').textContent     = data.fps;
+        document.getElementById('tb-targets').textContent = data.object_count;
+
+        // Sidebar stats
+        document.getElementById('fps-val').textContent    = data.fps;
+        document.getElementById('target-val').textContent = data.object_count;
+        document.getElementById('model-val').textContent  = data.model_name.toUpperCase();
+
+        // FPS bar (assume max reasonable FPS is 60)
+        const pct = Math.min((data.fps / 60) * 100, 100);
+        document.getElementById('fps-bar').style.width = pct + '%';
+
+        // Detection log — prepend new items
+        if (data.detections && data.detections.length > 0) {
+            const now = timeNow();
+            data.detections.forEach(det => {
+                logEntries.unshift({ cls: det.class_name, conf: det.conf, time: now });
+            });
+            if (logEntries.length > MAX_LOG_ITEMS) logEntries = logEntries.slice(0, MAX_LOG_ITEMS);
+            renderLog();
+        }
+    }
+
+    function renderLog() {
+        const list = document.getElementById('log-list');
+        if (logEntries.length === 0) {
+            list.innerHTML = '<p class="log-empty">Waiting for detections…</p>';
+            return;
+        }
+        list.innerHTML = logEntries.map(e => `
+            <div class="log-item">
+                <span class="log-class ${e.cls === 'person' ? 'person' : ''}">${e.cls}</span>
+                <span class="log-conf">${(e.conf * 100).toFixed(0)}%</span>
+                <span class="log-time">${e.time}</span>
+            </div>
+        `).join('');
+    }
+
+    async function pollStats() {
+        try {
+            const res = await fetch('/stats');
+            if (res.ok) updateUI(await res.json());
+        } catch (_) {}
+        setTimeout(pollStats, 500);
+    }
+
+    // ── Heartbeat ping ────────────────────────────────────────
+    // Tells the server we're still alive. If this stops, the server
+    // watchdog will shut the camera down within ~3 seconds.
+    async function sendPing() {
+        try { await fetch('/ping', { method: 'POST' }); } catch (_) {}
+    }
+
+    sendPing();                             // immediate on page load
+    setInterval(sendPing, 1000);            // then every 1 second
+
+    pollStats();
+</script>
+</body>
+</html>
