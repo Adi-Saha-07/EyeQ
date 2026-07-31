@@ -158,13 +158,6 @@ Open your browser:
 
 ```
 http://127.0.0.1:5000
-```
-
----
-
-# 🖼️ Screenshots
-
-Add screenshots here.
 
 ```
 assets/
