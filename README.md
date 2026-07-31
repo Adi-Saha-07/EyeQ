@@ -128,52 +128,6 @@ If the model is not already present, Ultralytics will automatically download it 
 python src/app.py
 ```
 
-### Optional Arguments
-
-```bash
-# Webcam Index
-python src/app.py --source 1
-
-# Video File
-python src/app.py --source video.mp4
-
-# Custom Model
-python src/app.py --model custom_model.pt
-
-# Confidence Threshold
-python src/app.py --conf 0.6
-```
-
----
-
-## Web Streaming
-
-Run the Flask application:
-
-```bash
-python src/web/app.py
-```
-
-Open your browser:
-
-```
-http://127.0.0.1:5000
-
-```
-assets/
-├── demo.png
-├── dashboard.png
-└── browser-stream.png
-```
-
-Example:
-
-```markdown
-![Detection Demo](assets/demo.png)
-```
-
----
-
 # 🔮 Future Roadmap
 
 - [ ] DeepSORT object tracking
