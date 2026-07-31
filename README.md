@@ -1,84 +1,234 @@
-# EyeQ - Real-Time Object Detection Scanner
+# 👁️ EyeQ – Real-Time Object Detection Scanner
 
-A highly stylized, real-time object detection system powered by YOLOv8 and OpenCV, featuring a cyberpunk-themed Heads-Up Display (HUD) and web-streaming capabilities.
+> A modern AI-powered real-time object detection system built with **YOLOv8**, **OpenCV**, and **Flask**, featuring a futuristic cyberpunk-inspired HUD and live browser streaming.
 
-![EyeQ Demo Placeholder](https://via.placeholder.com/800x450.png?text=EyeQ+Demo+Screenshot)
+![Python](https://img.shields.io/badge/Python-3.10+-blue?style=for-the-badge&logo=python)
+![YOLOv8](https://img.shields.io/badge/YOLOv8-Ultralytics-red?style=for-the-badge)
+![OpenCV](https://img.shields.io/badge/OpenCV-Computer%20Vision-green?style=for-the-badge&logo=opencv)
+![Flask](https://img.shields.io/badge/Flask-Web%20Streaming-black?style=for-the-badge&logo=flask)
+![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)
 
-## Features
-- **Real-Time Detection**: Powered by Ultralytics YOLOv8 for blazing-fast performance.
-- **Cyberpunk HUD**: Custom-styled bounding boxes, neon glowing effects, and a dynamic info panel.
-- **Dual Run Modes**: Run locally in an OpenCV window, or stream over HTTP via a Flask web application.
-- **Modular & Extensible**: Easily swap out the default YOLOv8n model for your own custom-trained weights.
-- **Configurable**: Adjust confidence thresholds, target specific classes, and change camera sources via command-line arguments.
+---
 
-## Tech Stack
-- **Python 3.10+**
-- **Ultralytics YOLOv8** (Deep Learning / Vision)
-- **OpenCV (`opencv-python`)** (Video Processing & UI)
-- **Flask** (Web Streaming)
-- **NumPy**
+## 📖 Overview
 
-## Setup Instructions
+EyeQ is an intelligent real-time object detection application that combines the power of **Ultralytics YOLOv8** with **OpenCV** to detect objects from a webcam or video source.
 
-1. **Clone or Download the Repository**
-2. **Create a Virtual Environment**
-   ```bash
-   python -m venv venv
-   # On Windows:
-   venv\Scripts\activate
-   # On macOS/Linux:
-   source venv/bin/activate
-   ```
-3. **Install Dependencies**
-   ```bash
-   pip install -r requirements.txt
-   ```
-   *(Note: The first time you run the app, the YOLOv8 weights will be downloaded automatically.)*
+Unlike traditional detection demos, EyeQ features a **custom cyberpunk-themed Heads-Up Display (HUD)**, providing a futuristic visual experience while maintaining real-time performance.
 
-## Usage
+The project supports both:
 
-### Local OpenCV Window Mode
-Run the main script to process your default webcam feed and display it in a local window.
+- 🖥️ Local desktop detection using OpenCV
+- 🌐 Live browser streaming using Flask
+
+---
+
+## ✨ Features
+
+- 🚀 Real-time object detection with YOLOv8
+- 🎯 Accurate detection with configurable confidence threshold
+- 🎨 Cyberpunk-inspired HUD with glowing bounding boxes
+- 📹 Webcam and video file support
+- 🌐 Live MJPEG browser streaming using Flask
+- ⚙️ Easily configurable settings
+- 🔄 Modular architecture for future expansion
+- 🧩 Supports custom YOLO models
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology | Purpose |
+|------------|---------|
+| Python | Programming Language |
+| YOLOv8 | Object Detection |
+| OpenCV | Image & Video Processing |
+| Flask | Web Streaming |
+| NumPy | Numerical Operations |
+
+---
+
+# 📂 Project Structure
+
+```text
+EyeQ/
+│
+├── models/
+│   └── yolov8n.pt
+│
+├── src/
+│   └── web/
+│       ├── templates/
+│       │   └── index.html
+│       ├── app.py
+│       ├── config.py
+│       ├── detector.py
+│       ├── hud_overlay.py
+│       └── video_stream.py
+│
+├── requirements.txt
+├── README.md
+├── CONTEXT.md
+└── .gitignore
+```
+
+---
+
+# ⚙️ Installation
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/yourusername/EyeQ.git
+
+cd EyeQ
+```
+
+---
+
+### 2. Create Virtual Environment
+
+**Windows**
+
+```bash
+python -m venv venv
+
+venv\Scripts\activate
+```
+
+**Linux / macOS**
+
+```bash
+python3 -m venv venv
+
+source venv/bin/activate
+```
+
+---
+
+### 3. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+---
+
+### 4. Download YOLOv8 Model
+
+If the model is not already present, Ultralytics will automatically download it during the first execution.
+
+---
+
+# ▶️ Usage
+
+## Local Detection
+
 ```bash
 python src/app.py
 ```
 
-**Options**:
-- Change source: `python src/app.py --source 1` (or path to video file: `--source path/to/video.mp4`)
-- Change model: `python src/app.py --model custom_model.pt`
-- Adjust threshold: `python src/app.py --conf 0.6`
+### Optional Arguments
 
-### Remote Web Stream Mode
-Start the Flask server to stream the processed feed to a browser.
+```bash
+# Webcam Index
+python src/app.py --source 1
+
+# Video File
+python src/app.py --source video.mp4
+
+# Custom Model
+python src/app.py --model custom_model.pt
+
+# Confidence Threshold
+python src/app.py --conf 0.6
+```
+
+---
+
+## Web Streaming
+
+Run the Flask application:
+
 ```bash
 python src/web/app.py
 ```
-Then open `http://127.0.0.1:5000` in your web browser.
 
-## Project Structure
-```text
-realtime-object-detection/
-├── src/
-│   ├── detector.py        # YOLO model wrapper and inference logic
-│   ├── video_stream.py    # Robust webcam/video file capture
-│   ├── hud_overlay.py     # Cyberpunk HUD drawing functions
-│   ├── config.py          # Centralized settings and colors
-│   ├── app.py             # Main CLI entry point for local viewing
-│   └── web/
-│       ├── app.py         # Flask server for MJPEG streaming
-│       └── templates/
-│           └── index.html # Cyberpunk themed web interface
-├── models/                # Directory for .pt weight files
-├── requirements.txt       # Project dependencies
-├── CONTEXT.md             # Developer context and architecture
-└── README.md              # Setup and usage guide (this file)
+Open your browser:
+
+```
+http://127.0.0.1:5000
 ```
 
-## Future Improvements
-- [ ] Add DeepSORT for persistent object tracking across frames.
-- [ ] Support multiple concurrent camera feeds.
-- [ ] Integrate audio alerts for specific zone intrusions.
+---
 
-## Credits
-- Built using [Ultralytics YOLO](https://github.com/ultralytics/ultralytics).
-- UI elements powered by [OpenCV](https://opencv.org/).
+# 🖼️ Screenshots
+
+Add screenshots here.
+
+```
+assets/
+├── demo.png
+├── dashboard.png
+└── browser-stream.png
+```
+
+Example:
+
+```markdown
+![Detection Demo](assets/demo.png)
+```
+
+---
+
+# 🔮 Future Roadmap
+
+- [ ] DeepSORT object tracking
+- [ ] Multiple camera support
+- [ ] Object counting
+- [ ] Zone detection
+- [ ] Email & Telegram alerts
+- [ ] Performance dashboard
+- [ ] FPS optimization
+- [ ] Docker support
+
+---
+
+# 🤝 Contributing
+
+Contributions are welcome!
+
+1. Fork the repository
+2. Create your feature branch
+
+```bash
+git checkout -b feature/NewFeature
+```
+
+3. Commit your changes
+
+```bash
+git commit -m "Add new feature"
+```
+
+4. Push
+
+```bash
+git push origin feature/NewFeature
+```
+
+5. Open a Pull Request
+
+---
+
+# 📄 License
+
+This project is licensed under the **MIT License**.
+
+---
+
+## ⭐ Support
+
+If you found this project helpful, consider giving it a ⭐ on GitHub.
+
+It motivates future development and helps others discover the project.
