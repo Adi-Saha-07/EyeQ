@@ -394,7 +394,14 @@
     <!-- ── Video Feed ──────────────────────────── -->
     <main class="video-panel">
         <div class="video-wrap">
-            <img id="feed" src="{{ url_for('video_feed') }}" alt="EyeQ Live Feed">
+            <video id="feed"
+       autoplay
+       playsinline
+       muted
+       style="width:100%;height:100%;object-fit:contain;">
+</video>
+
+<canvas id="captureCanvas" style="display:none;"></canvas>
             <div class="scanline"></div>
             <div class="corner tl"></div>
             <div class="corner tr"></div>
@@ -509,6 +516,32 @@ navigator.mediaDevices.getUserMedia({
     setInterval(sendPing, 1000);            // then every 1 second
 
     pollStats();
+
+    const video = document.getElementById("feed");
+const canvas = document.getElementById("captureCanvas");
+const ctx = canvas.getContext("2d");
+
+async function startCamera() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "environment"
+            },
+            audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        console.log("Camera Started");
+    } catch (err) {
+        alert("Camera Permission Denied");
+        console.error(err);
+    }
+}
+
+startCamera();
+    
 </script>
 </body>
 </html>
